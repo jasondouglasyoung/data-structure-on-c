@@ -1,0 +1,1615 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>顺序表插入元素：代码与内存演示</title>
+    <style>
+        :root {
+            --page: #05070a;
+            --panel: #10161d;
+            --ink: #e6edf3;
+            --muted: #8b98a8;
+            --line: #263241;
+            --code-bg: #070b10;
+            --code-ink: #dce6f0;
+            --code-muted: #647386;
+            --active: #ff5c3f;
+            --active-soft: rgba(255, 92, 63, 0.18);
+            --teal: #22d3c5;
+            --teal-soft: rgba(34, 211, 197, 0.14);
+            --gold: #f6c453;
+            --gold-soft: rgba(246, 196, 83, 0.16);
+            --empty: #0b1118;
+            --shadow: 0 18px 40px rgba(0, 0, 0, 0.42);
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        html,
+        body {
+            width: 100%;
+            height: 100%;
+            margin: 0;
+        }
+
+        body {
+            font-family: "Microsoft YaHei", "Segoe UI", Arial, sans-serif;
+            color: var(--ink);
+            background:
+                radial-gradient(circle at 18% 10%, rgba(34, 211, 197, 0.11), transparent 28%),
+                radial-gradient(circle at 86% 82%, rgba(255, 92, 63, 0.11), transparent 30%),
+                var(--page);
+            overflow: hidden;
+        }
+
+        button {
+            font: inherit;
+        }
+
+        .app {
+            width: 100vw;
+            height: 100vh;
+            display: grid;
+            grid-template-rows: 75% 25%;
+            gap: 10px;
+            padding: 10px;
+        }
+
+        .top {
+            min-height: 0;
+            display: grid;
+            grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
+            gap: 10px;
+        }
+
+        .panel {
+            min-width: 0;
+            min-height: 0;
+            border: 1px solid var(--line);
+            border-radius: 8px;
+            background: rgba(16, 22, 29, 0.94);
+            box-shadow: var(--shadow);
+            overflow: hidden;
+        }
+
+        .panel-header {
+            height: 44px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 0 14px;
+            border-bottom: 1px solid var(--line);
+            background: rgba(12, 18, 25, 0.92);
+        }
+
+        .panel-title {
+            min-width: 0;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-weight: 700;
+            letter-spacing: 0;
+        }
+
+        .title-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: var(--active);
+            box-shadow: 0 0 0 4px var(--active-soft);
+            flex: 0 0 auto;
+        }
+
+        .small-meta {
+            color: var(--muted);
+            font-size: 12px;
+            white-space: nowrap;
+        }
+
+        .code-panel {
+            display: grid;
+            grid-template-rows: 44px minmax(0, 1fr);
+            background: var(--code-bg);
+            border-color: #1f2c37;
+        }
+
+        .code-panel .panel-header {
+            color: var(--code-ink);
+            background: #0c1219;
+            border-bottom-color: var(--line);
+        }
+
+        .code-panel .small-meta {
+            color: #9aadbb;
+        }
+
+        .code-scroll {
+            min-height: 0;
+            overflow: auto;
+            padding: 10px 0 18px;
+            background: var(--code-bg);
+        }
+
+        .code-line {
+            display: grid;
+            grid-template-columns: 48px minmax(0, 1fr);
+            gap: 10px;
+            min-height: 24px;
+            padding: 2px 14px 2px 0;
+            color: var(--code-ink);
+            font-family: Consolas, "Courier New", monospace;
+            font-size: 14px;
+            line-height: 1.45;
+            white-space: pre;
+            border-left: 4px solid transparent;
+            cursor: pointer;
+            transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+        }
+
+        .code-line:hover {
+            background: rgba(34, 211, 197, 0.1);
+            border-left-color: var(--teal);
+        }
+
+        .code-line .num {
+            color: var(--code-muted);
+            text-align: right;
+            user-select: none;
+        }
+
+        .code-line.comment .text {
+            color: #7fa28d;
+        }
+
+        .code-line.keyword .text {
+            color: #f2cc8f;
+        }
+
+        .code-line.function .text {
+            color: #8ecae6;
+        }
+
+        .code-line.print .text {
+            color: #b8e0d2;
+        }
+
+        .code-line.active {
+            color: #fff;
+            background: linear-gradient(90deg, rgba(216, 79, 58, 0.95), rgba(216, 79, 58, 0.18));
+            border-left-color: #ffd166;
+        }
+
+        .code-line.active .num,
+        .code-line.active .text {
+            color: #fff;
+            font-weight: 700;
+        }
+
+        .code-line.no-step {
+            opacity: 0.78;
+        }
+
+        .memory-panel {
+            display: grid;
+            grid-template-rows: 44px minmax(0, 1fr);
+        }
+
+        .memory-scroll {
+            min-height: 0;
+            overflow: auto;
+            padding: 12px;
+            display: grid;
+            grid-template-rows: auto auto auto minmax(0, 1fr);
+            gap: 10px;
+        }
+
+        .status-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 8px;
+        }
+
+        .status-item,
+        .memory-block,
+        .stack-panel,
+        .console-panel {
+            border: 1px solid var(--line);
+            border-radius: 8px;
+            background: var(--panel);
+        }
+
+        .status-item {
+            min-width: 0;
+            padding: 8px 10px;
+        }
+
+        .status-label {
+            color: var(--muted);
+            font-size: 12px;
+            line-height: 1.35;
+        }
+
+        .status-value {
+            margin-top: 4px;
+            color: var(--teal);
+            font-weight: 800;
+            font-family: Consolas, "Courier New", monospace;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .memory-block {
+            padding: 12px;
+        }
+
+        .block-title {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+
+        .block-title strong {
+            font-size: 15px;
+        }
+
+        .address {
+            color: var(--muted);
+            font-size: 12px;
+            font-family: Consolas, "Courier New", monospace;
+            white-space: nowrap;
+        }
+
+        .relation {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) 28px minmax(0, 1fr) 28px minmax(0, 1fr);
+            align-items: center;
+            gap: 6px;
+            margin-bottom: 10px;
+        }
+
+        .relation-box {
+            min-width: 0;
+            padding: 7px 8px;
+            border: 1px solid var(--line);
+            border-radius: 8px;
+            background: var(--empty);
+            font-size: 12px;
+        }
+
+        .relation-box strong {
+            display: block;
+            color: var(--teal);
+            font-family: Consolas, "Courier New", monospace;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .arrow {
+            color: var(--active);
+            text-align: center;
+            font-weight: 900;
+        }
+
+        .struct {
+            border: 2px solid var(--teal);
+            border-radius: 8px;
+            background: #0b1118;
+            overflow: hidden;
+        }
+
+        .struct-head {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) auto;
+            gap: 10px;
+            align-items: center;
+            padding: 10px 12px;
+            border-bottom: 1px solid var(--line);
+            background: var(--teal-soft);
+        }
+
+        .struct-name {
+            font-weight: 800;
+            font-family: Consolas, "Courier New", monospace;
+        }
+
+        .length-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            min-width: 0;
+            border-radius: 999px;
+            padding: 5px 10px;
+            background: var(--active);
+            color: #fff;
+            font-weight: 800;
+            font-family: Consolas, "Courier New", monospace;
+        }
+
+        .array-wrap {
+            padding: 12px;
+        }
+
+        .array-caption {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            margin-bottom: 8px;
+            color: var(--muted);
+            font-size: 12px;
+        }
+
+        .array {
+            display: grid;
+            grid-template-columns: repeat(8, minmax(48px, 1fr)) 30px repeat(2, minmax(48px, 1fr));
+            gap: 6px;
+            align-items: stretch;
+        }
+
+        .cell,
+        .ellipsis-cell {
+            min-width: 0;
+            min-height: 66px;
+            border-radius: 8px;
+            border: 1px solid var(--line);
+            background: var(--empty);
+            overflow: hidden;
+        }
+
+        .cell {
+            display: grid;
+            grid-template-rows: 18px minmax(0, 1fr) 18px;
+            transition: transform 0.18s ease, border-color 0.18s ease, background 0.18s ease;
+        }
+
+        .cell-index {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--muted);
+            font-size: 11px;
+            font-family: Consolas, "Courier New", monospace;
+            border-bottom: 1px solid var(--line);
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        .cell-value {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 3px;
+            color: var(--ink);
+            font-size: 18px;
+            font-weight: 800;
+            font-family: Consolas, "Courier New", monospace;
+        }
+
+        .cell-state {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--muted);
+            font-size: 10px;
+            background: rgba(255, 255, 255, 0.04);
+        }
+
+        .cell.valid {
+            border-color: var(--teal);
+            background: var(--teal-soft);
+        }
+
+        .cell.pending {
+            border-color: var(--gold);
+            background: var(--gold-soft);
+        }
+
+        .cell.active {
+            transform: translateY(-2px);
+            border-color: var(--active);
+            box-shadow: 0 0 0 3px var(--active-soft);
+        }
+
+        .cell.active .cell-index {
+            background: var(--active);
+            color: #fff;
+        }
+
+        .ellipsis-cell {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--muted);
+            font-weight: 800;
+        }
+
+        .legend {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 10px;
+            color: var(--muted);
+            font-size: 12px;
+        }
+
+        .legend span {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .swatch {
+            width: 12px;
+            height: 12px;
+            border-radius: 3px;
+            border: 1px solid var(--line);
+            flex: 0 0 auto;
+        }
+
+        .swatch.valid {
+            border-color: var(--teal);
+            background: var(--teal-soft);
+        }
+
+        .swatch.pending {
+            border-color: var(--gold);
+            background: var(--gold-soft);
+        }
+
+        .swatch.active {
+            border-color: var(--active);
+            background: var(--active);
+        }
+
+        .lower-memory {
+            min-height: 0;
+            display: grid;
+            grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+            gap: 10px;
+        }
+
+        .stack-panel,
+        .console-panel {
+            min-height: 0;
+            padding: 10px;
+            overflow: hidden;
+        }
+
+        .stack-list {
+            display: grid;
+            gap: 7px;
+            margin-top: 8px;
+        }
+
+        .stack-frame {
+            border-radius: 8px;
+            border: 1px solid var(--line);
+            background: var(--empty);
+            padding: 8px;
+            font-family: Consolas, "Courier New", monospace;
+            font-size: 12px;
+        }
+
+        .stack-frame.active {
+            border-color: var(--active);
+            background: var(--active-soft);
+        }
+
+        .vars {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 6px;
+            margin-top: 8px;
+        }
+
+        .var {
+            min-width: 0;
+            border-radius: 7px;
+            background: var(--empty);
+            padding: 7px 8px;
+            font-family: Consolas, "Courier New", monospace;
+            font-size: 12px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .console-output {
+            height: calc(100% - 26px);
+            margin-top: 8px;
+            overflow: auto;
+            border-radius: 8px;
+            background: #05070a;
+            color: #d8e1e8;
+            padding: 10px;
+            font-family: Consolas, "Courier New", monospace;
+            font-size: 13px;
+            line-height: 1.6;
+            white-space: pre-wrap;
+        }
+
+        .explain-panel {
+            min-height: 0;
+            display: grid;
+            grid-template-rows: 44px minmax(0, 1fr);
+        }
+
+        .controls {
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            flex-wrap: wrap;
+            justify-content: flex-end;
+        }
+
+        .btn {
+            height: 30px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            border: 1px solid var(--line);
+            border-radius: 8px;
+            padding: 0 10px;
+            color: var(--ink);
+            background: #0b1118;
+            cursor: pointer;
+            transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+        }
+
+        .btn:hover {
+            border-color: var(--teal);
+            background: var(--teal-soft);
+        }
+
+        .btn.primary {
+            border-color: var(--active);
+            background: var(--active);
+            color: #fff;
+            font-weight: 700;
+        }
+
+        .btn.primary:hover {
+            background: #c44432;
+        }
+
+        .icon {
+            width: 18px;
+            text-align: center;
+            font-family: Consolas, "Courier New", monospace;
+            font-weight: 800;
+        }
+
+        .explain-body {
+            min-height: 0;
+            display: grid;
+            grid-template-columns: minmax(0, 0.78fr) minmax(0, 1.22fr);
+            gap: 10px;
+            padding: 12px;
+        }
+
+        .step-card,
+        .line-card {
+            min-width: 0;
+            min-height: 0;
+            border: 1px solid var(--line);
+            border-radius: 8px;
+            background: var(--panel);
+            padding: 10px 12px;
+            overflow: auto;
+        }
+
+        .step-kicker {
+            color: var(--muted);
+            font-size: 12px;
+            margin-bottom: 4px;
+        }
+
+        .step-title {
+            margin: 0 0 7px;
+            color: var(--active);
+            font-size: 18px;
+            line-height: 1.25;
+            letter-spacing: 0;
+        }
+
+        .step-text {
+            color: var(--ink);
+            font-size: 14px;
+            line-height: 1.62;
+        }
+
+        .line-card {
+            display: grid;
+            grid-template-rows: auto auto minmax(0, 1fr);
+            gap: 8px;
+        }
+
+        .current-code {
+            border-radius: 8px;
+            background: #05070a;
+            color: #fff;
+            padding: 10px;
+            font-family: Consolas, "Courier New", monospace;
+            font-size: 13px;
+            line-height: 1.45;
+            overflow: auto;
+            white-space: pre;
+        }
+
+        .effects {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 8px;
+        }
+
+        .effect {
+            min-width: 0;
+            border-radius: 8px;
+            background: var(--empty);
+            padding: 8px;
+        }
+
+        .effect b {
+            display: block;
+            margin-bottom: 4px;
+            color: var(--teal);
+            font-size: 12px;
+        }
+
+        .effect span {
+            display: block;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            font-family: Consolas, "Courier New", monospace;
+            font-size: 12px;
+        }
+
+        @media (max-width: 920px) {
+            .app {
+                overflow: auto;
+                height: 100vh;
+                grid-template-rows: minmax(680px, 75%) minmax(260px, 25%);
+            }
+
+            body {
+                overflow: auto;
+            }
+
+            .top {
+                grid-template-columns: 1fr;
+                grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
+            }
+
+            .array {
+                grid-template-columns: repeat(4, minmax(52px, 1fr));
+            }
+
+            .ellipsis-cell {
+                min-height: 38px;
+            }
+
+            .lower-memory,
+            .explain-body,
+            .effects {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <main class="app">
+        <section class="top" aria-label="代码和内存状态">
+            <section class="panel code-panel">
+                <header class="panel-header">
+                    <div class="panel-title"><span class="title-dot"></span><span>插入元素.c</span></div>
+                    <div class="small-meta">当前执行行会高亮</div>
+                </header>
+                <div class="code-scroll" id="codeScroll">
+                    <div id="codeView"></div>
+                </div>
+            </section>
+
+            <section class="panel memory-panel">
+                <header class="panel-header">
+                    <div class="panel-title"><span class="title-dot"></span><span>内存状态</span></div>
+                    <div class="small-meta" id="memoryMeta">栈内顺序表</div>
+                </header>
+                <div class="memory-scroll">
+                    <div class="status-grid">
+                        <div class="status-item">
+                            <div class="status-label">当前函数</div>
+                            <div class="status-value" id="currentFunction">-</div>
+                        </div>
+                        <div class="status-item">
+                            <div class="status-label">list.length</div>
+                            <div class="status-value" id="lengthValue">-</div>
+                        </div>
+                        <div class="status-item">
+                            <div class="status-label">有效元素个数</div>
+                            <div class="status-value" id="validCount">-</div>
+                        </div>
+                    </div>
+
+                    <div class="memory-block">
+                        <div class="block-title">
+                            <strong>指针与结构体的关系</strong>
+                            <span class="address">list @ 0x7ffc_8a3b_2000</span>
+                        </div>
+                        <div class="relation">
+                            <div class="relation-box">
+                                实参
+                                <strong id="argBox">-</strong>
+                            </div>
+                            <div class="arrow">-&gt;</div>
+                            <div class="relation-box">
+                                形参/当前访问
+                                <strong id="paramBox">-</strong>
+                            </div>
+                            <div class="arrow">-&gt;</div>
+                            <div class="relation-box">
+                                真实内存
+                                <strong id="targetBox">-</strong>
+                            </div>
+                        </div>
+
+                        <div class="struct">
+                            <div class="struct-head">
+                                <div>
+                                    <div class="struct-name">seqlist list</div>
+                                    <div class="small-meta">data[100] 连续数组 + int length，约 404 字节</div>
+                                </div>
+                                <div class="length-chip">length = <span id="lengthChip">-</span></div>
+                            </div>
+                            <div class="array-wrap">
+                                <div class="array-caption">
+                                    <span>data[100] 的部分单元格</span>
+                                    <span>sizeof(list.data) = 100 * sizeof(int) = 400 字节</span>
+                                </div>
+                                <div class="array" id="arrayView"></div>
+                                <div class="legend">
+                                    <span><i class="swatch valid"></i>已计入 length 的有效元素</span>
+                                    <span><i class="swatch pending"></i>已写入但 length 尚未增加</span>
+                                    <span><i class="swatch active"></i>当前代码正在操作的位置</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="lower-memory">
+                        <div class="stack-panel">
+                            <strong>调用栈</strong>
+                            <div class="stack-list" id="stackView"></div>
+                        </div>
+                        <div class="console-panel">
+                            <strong>程序输出</strong>
+                            <div class="console-output" id="consoleView"></div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </section>
+
+        <section class="panel explain-panel">
+            <header class="panel-header">
+                <div class="panel-title"><span class="title-dot"></span><span>当前步骤说明</span></div>
+                <div class="controls">
+                    <button class="btn" type="button" id="resetBtn" title="回到第一步"><span class="icon">|&lt;</span>重置</button>
+                    <button class="btn" type="button" id="prevBtn" title="查看上一步"><span class="icon">&lt;</span>上一步</button>
+                    <button class="btn primary" type="button" id="nextBtn" title="查看下一步"><span class="icon">&gt;</span>下一步</button>
+                    <button class="btn" type="button" id="playBtn" title="自动播放或暂停"><span class="icon">&gt;&gt;</span><span id="playText">自动</span></button>
+                </div>
+            </header>
+            <div class="explain-body">
+                <article class="step-card">
+                    <div class="step-kicker" id="stepCounter">Step 1 / 1</div>
+                    <h1 class="step-title" id="stepTitle">准备开始</h1>
+                    <div class="step-text" id="stepText"></div>
+                </article>
+                <aside class="line-card">
+                    <div class="step-kicker">当前高亮代码</div>
+                    <div class="current-code" id="currentCode"></div>
+                    <div class="effects">
+                        <div class="effect">
+                            <b>内存影响</b>
+                            <span id="memoryEffect">-</span>
+                        </div>
+                        <div class="effect">
+                            <b>变量变化</b>
+                            <span id="varEffect">-</span>
+                        </div>
+                        <div class="effect">
+                            <b>输出变化</b>
+                            <span id="outputEffect">-</span>
+                        </div>
+                    </div>
+                </aside>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        const codeLines = [
+            { no: 1, text: '#include <stdio.h>' },
+            { no: 2, text: '' },
+            { no: 3, text: '// 顺序表的最大容量：声明一个固定大小的数组作为底层存储空间' },
+            { no: 4, text: '// 在静态顺序表中，容量是固定的，不能动态扩展' },
+            { no: 5, text: '#define MAXSIZE 100' },
+            { no: 6, text: '' },
+            { no: 7, text: '// 使用类型别名简化代码' },
+            { no: 8, text: '// 如果以后要改成其他元素类型，比如 long 或 float，只需要修改这里即可' },
+            { no: 9, text: 'typedef int ElemType;' },
+            { no: 10, text: '' },
+            { no: 11, text: '// 顺序表（Sequential List）结构体定义' },
+            { no: 12, text: '// 顺序表是一种线性表，使用连续的内存空间存储元素' },
+            { no: 13, text: '// 它的优势是随机访问快、存储密度高；缺点是插入/删除中间位置需要移动元素' },
+            { no: 14, text: 'typedef struct{' },
+            { no: 15, text: '    ElemType data[MAXSIZE]; // 数组：底层存储空间，最大能存放 MAXSIZE 个元素' },
+            { no: 16, text: '    int length;             // 当前元素个数，也可以理解为有效长度' },
+            { no: 17, text: '} seqlist;' },
+            { no: 18, text: '' },
+            { no: 19, text: '// 初始化顺序表' },
+            { no: 20, text: '// 这里的初始化仅仅是把长度设为 0，表示当前仓库中没有有效元素' },
+            { no: 21, text: '// data 数组本身已经在结构体定义时分配好了空间' },
+            { no: 22, text: 'void initlist(seqlist *l)' },
+            { no: 23, text: '{' },
+            { no: 24, text: '    l->length = 0;' },
+            { no: 25, text: '}' },
+            { no: 26, text: '' },
+            { no: 27, text: '// 尾部添加元素操作' },
+            { no: 28, text: '// 这是顺序表常见的插入方式之一：在数组末尾追加元素' },
+            { no: 29, text: '// 时间复杂度 O(1)，因为不需要移动已有元素' },
+            { no: 30, text: 'int appendElem(seqlist *l, ElemType e){' },
+            { no: 31, text: '    // 判断顺序表是否已满' },
+            { no: 32, text: '    // length 表示当前已有元素个数，MAXSIZE 表示数组总容量' },
+            { no: 33, text: '    if (l->length >= MAXSIZE) {' },
+            { no: 34, text: '        printf("顺序表已满\\n");' },
+            { no: 35, text: '        return 0; // 插入失败' },
+            { no: 36, text: '    }' },
+            { no: 37, text: '' },
+            { no: 38, text: '    // 将元素插入到当前有效元素末尾的位置' },
+            { no: 39, text: '    // 因为下标从 0 开始，末尾位置就是 data[length]' },
+            { no: 40, text: '    l->data[l->length] = e;' },
+            { no: 41, text: '' },
+            { no: 42, text: '    // 更新有效长度' },
+            { no: 43, text: '    l->length++;' },
+            { no: 44, text: '' },
+            { no: 45, text: '    return 1; // 插入成功' },
+            { no: 46, text: '}' },
+            { no: 47, text: '' },
+            { no: 48, text: '// 遍历顺序表中的所有元素并打印' },
+            { no: 49, text: '// 遍历操作的时间复杂度是 O(n)，n 为当前长度' },
+            { no: 50, text: 'void listElem(seqlist *l){' },
+            { no: 51, text: '    for (int i = 0; i < l->length; i++) {' },
+            { no: 52, text: '        printf("%d\\n", l->data[i]);' },
+            { no: 53, text: '    }' },
+            { no: 54, text: '    printf("\\n");' },
+            { no: 55, text: '}' },
+            { no: 56, text: '' },
+            { no: 57, text: 'int main(void){' },
+            { no: 58, text: '    // 这里直接在栈上创建一个顺序表变量' },
+            { no: 59, text: '    seqlist list;' },
+            { no: 60, text: '' },
+            { no: 61, text: '    // 初始化顺序表：将 length 设为 0' },
+            { no: 62, text: '    initlist(&list);' },
+            { no: 63, text: '' },
+            { no: 64, text: '    // length 表示当前元素个数，不是字节数' },
+            { no: 65, text: '    printf("初始化成功，目前占用字节为%d\\n", list.length);' },
+            { no: 66, text: '' },
+            { no: 67, text: '    // sizeof(list.data) 是数组 data 的总字节数' },
+            { no: 68, text: '    // 这里是 MAXSIZE 个 int 的字节总和，通常是 100 * 4 = 400' },
+            { no: 69, text: '    printf("目前占用字节为%zu\\n", sizeof(list.data));' },
+            { no: 70, text: '' },
+            { no: 71, text: '    // 尾部添加元素，顺序表实现的核心操作' },
+            { no: 72, text: '    appendElem(&list, 88);' },
+            { no: 73, text: '    appendElem(&list, 77);' },
+            { no: 74, text: '    appendElem(&list, 66);' },
+            { no: 75, text: '    appendElem(&list, 55);' },
+            { no: 76, text: '' },
+            { no: 77, text: '    // 遍历并打印当前顺序表中的所有元素' },
+            { no: 78, text: '    listElem(&list);' },
+            { no: 79, text: '' },
+            { no: 80, text: '    return 0;' },
+            { no: 81, text: '}' }
+        ];
+
+        const visibleCells = [0, 1, 2, 3, 4, 5, 6, 7, '...', 98, 99];
+        const baseOutput = [];
+
+        function lineText(no) {
+            const found = codeLines.find((item) => item.no === no);
+            return found ? found.text : '';
+        }
+
+        function explainCodeLine(no) {
+            const text = lineText(no).trim();
+            const explanations = {
+                1: '引入标准输入输出库，让程序可以使用 printf 输出内容。',
+                5: '定义顺序表最大容量 MAXSIZE 为 100，data 数组最多能放 100 个 ElemType 元素。',
+                9: '把 int 起别名为 ElemType，后面顺序表元素类型统一写成 ElemType。',
+                14: '开始定义 seqlist 结构体，顺序表会把数组和长度封装在一起。',
+                15: 'data[MAXSIZE] 是底层连续内存空间，用来真正存放顺序表元素。',
+                16: 'length 记录当前有效元素个数，它决定 data[0] 到 data[length - 1] 哪些位置有效。',
+                17: '结构体定义结束，并把这个结构体类型命名为 seqlist。',
+                22: '定义初始化函数，参数 l 是指向 seqlist 的指针。',
+                23: 'initlist 函数体开始。',
+                24: '把 l 指向的顺序表 length 字段设为 0，表示当前没有有效元素。',
+                25: 'initlist 函数体结束。',
+                30: '定义尾部插入函数，l 指向顺序表，e 是要插入的新元素。',
+                33: '判断当前有效长度是否已经达到最大容量，防止数组越界写入。',
+                34: '如果顺序表已满，就打印提示信息。',
+                35: '插入失败时返回 0。',
+                36: '容量检查的 if 语句结束。',
+                40: '把新元素 e 写入 data[length]，也就是当前有效区后面的第一个空槽。',
+                43: '插入后 length 加一，让新写入的位置正式成为有效元素。',
+                45: '返回 1，表示插入成功。',
+                46: 'appendElem 函数体结束。',
+                50: '定义遍历函数，参数 l 指向要遍历的顺序表。',
+                51: 'for 循环从 i=0 开始，只遍历 i < length 的有效元素范围。',
+                52: '读取 data[i] 并打印当前元素。',
+                53: 'for 循环体结束。',
+                54: '遍历结束后额外打印一个换行。',
+                55: 'listElem 函数体结束。',
+                57: 'main 是程序入口，程序从这里开始执行。',
+                59: '在 main 的栈帧中声明一个 seqlist 类型变量 list。',
+                62: '调用 initlist，并把 list 的地址传过去，让函数能直接修改 list.length。',
+                65: '打印初始化后的 list.length，此时应该是 0。',
+                69: '打印 data 数组总字节数。这里显示的是容量占用，不是当前元素个数。',
+                72: '调用 appendElem，把 88 插入到顺序表尾部。',
+                73: '调用 appendElem，把 77 插入到顺序表尾部。',
+                74: '调用 appendElem，把 66 插入到顺序表尾部。',
+                75: '调用 appendElem，把 55 插入到顺序表尾部。',
+                78: '调用 listElem，按顺序遍历并打印当前有效元素。',
+                80: 'main 返回 0，表示程序正常结束。',
+                81: 'main 函数体结束。'
+            };
+
+            if (explanations[no]) return explanations[no];
+            if (!text) return '这是空行，用来分隔代码块，让程序结构更清楚；它本身不会执行，也不会改变内存。';
+            if (text.startsWith('//')) return '这是注释行，用来说明代码意图；编译后不会产生运行步骤，也不会改变内存。';
+            return '这行属于代码结构或语法边界，本演示没有为它设置单独的运行步骤；它帮助组织程序，但当前没有直接的内存读写变化。';
+        }
+
+        function stepIndexesForLine(no) {
+            return executionSteps
+                .map((item, index) => item.line === no ? index : -1)
+                .filter((index) => index !== -1);
+        }
+
+        function dataMap(values) {
+            const map = {};
+            values.forEach((value, index) => {
+                map[index] = value;
+            });
+            return map;
+        }
+
+        function state(options) {
+            return {
+                allocated: true,
+                values: [],
+                length: '?',
+                activeIndex: null,
+                stack: ['main()'],
+                vars: {},
+                output: baseOutput,
+                arg: '直接访问',
+                param: 'main 中的 list',
+                target: 'list.data / list.length',
+                memoryEffect: '无',
+                varEffect: '无',
+                outputEffect: '无',
+                ...options
+            };
+        }
+
+        function step(options) {
+            return {
+                title: options.title,
+                line: options.line,
+                explain: options.explain,
+                memory: state(options.memory || {})
+            };
+        }
+
+        function appendSteps(callLine, value, before, output) {
+            const index = before.length;
+            const afterWrite = [...before, value];
+            return [
+                step({
+                    line: callLine,
+                    title: `调用 appendElem(&list, ${value})`,
+                    explain: `main 把 list 的地址传给 appendElem，同时把要插入的元素 ${value} 传给形参 e。因为传的是地址，函数内部通过 l->data 和 l->length 改到的就是 main 栈帧里的同一个 list。`,
+                    memory: {
+                        values: before,
+                        length: index,
+                        activeIndex: index,
+                        stack: ['main()', `appendElem(l=&list, e=${value})`],
+                        vars: { e: value, 'l': '0x7ffc_8a3b_2000' },
+                        output,
+                        arg: '&list',
+                        param: `l, e=${value}`,
+                        target: `list.data[${index}]`,
+                        memoryEffect: `准备写入 data[${index}]`,
+                        varEffect: `e = ${value}`,
+                        outputEffect: '无新增输出'
+                    }
+                }),
+                step({
+                    line: 33,
+                    title: '判断顺序表是否已满',
+                    explain: `当前 length 是 ${index}，MAXSIZE 是 100。判断 ${index} >= 100 为假，所以数组还有空间，可以继续向 data[${index}] 写入。`,
+                    memory: {
+                        values: before,
+                        length: index,
+                        activeIndex: null,
+                        stack: ['main()', `appendElem(l=&list, e=${value})`],
+                        vars: { 'l->length': index, MAXSIZE: 100, e: value },
+                        output,
+                        arg: '&list',
+                        param: 'l',
+                        target: 'list.length',
+                        memoryEffect: '只读取 length，不改内存',
+                        varEffect: `${index} >= 100 为 false`,
+                        outputEffect: '无新增输出'
+                    }
+                }),
+                step({
+                    line: 40,
+                    title: `把 ${value} 写入 data[${index}]`,
+                    explain: `l->data[l->length] = e 会先读取 length=${index}，于是目标位置就是 data[${index}]。这一行执行后，data[${index}] 的内存单元已经写入 ${value}，但 length 还没有加一。`,
+                    memory: {
+                        values: afterWrite,
+                        length: index,
+                        activeIndex: index,
+                        stack: ['main()', `appendElem(l=&list, e=${value})`],
+                        vars: { 'l->length': index, e: value },
+                        output,
+                        arg: '&list',
+                        param: 'l->data[l->length]',
+                        target: `data[${index}] = ${value}`,
+                        memoryEffect: `data[${index}] 从空槽变为 ${value}`,
+                        varEffect: `length 仍为 ${index}`,
+                        outputEffect: '无新增输出'
+                    }
+                }),
+                step({
+                    line: 43,
+                    title: '更新有效长度 length',
+                    explain: `l->length++ 把 length 从 ${index} 增加到 ${index + 1}。从这一刻开始，刚写入的 data[${index}] 才正式属于顺序表的有效元素范围。`,
+                    memory: {
+                        values: afterWrite,
+                        length: index + 1,
+                        activeIndex: index,
+                        stack: ['main()', `appendElem(l=&list, e=${value})`],
+                        vars: { 'l->length': `${index} -> ${index + 1}`, e: value },
+                        output,
+                        arg: '&list',
+                        param: 'l->length',
+                        target: 'list.length',
+                        memoryEffect: `有效区扩大到 data[0..${index}]`,
+                        varEffect: `length = ${index + 1}`,
+                        outputEffect: '无新增输出'
+                    }
+                }),
+                step({
+                    line: 45,
+                    title: '返回插入成功',
+                    explain: 'appendElem 返回 1，表示本次插入成功。函数栈帧结束后，形参 l 和 e 消失，但它们刚才修改的是 main 中的 list，所以数组内容和 length 会保留下来。',
+                    memory: {
+                        values: afterWrite,
+                        length: index + 1,
+                        activeIndex: null,
+                        stack: ['main()'],
+                        vars: { return: 1 },
+                        output,
+                        arg: '返回 main',
+                        param: 'appendElem 栈帧释放',
+                        target: 'list 保留修改后状态',
+                        memoryEffect: '函数局部变量释放',
+                        varEffect: 'return 1',
+                        outputEffect: '无新增输出'
+                    }
+                })
+            ];
+        }
+
+        function traversalSteps(values, outputBefore) {
+            const steps = [
+                step({
+                    line: 78,
+                    title: '调用 listElem(&list)',
+                    explain: 'main 把 list 的地址传给 listElem。遍历函数不会创建新数组，它通过指针 l 读取 main 栈帧里 list.data 的有效区域。',
+                    memory: {
+                        values,
+                        length: values.length,
+                        stack: ['main()', 'listElem(l=&list)'],
+                        vars: { 'l': '0x7ffc_8a3b_2000' },
+                        output: outputBefore,
+                        arg: '&list',
+                        param: 'l',
+                        target: 'list.data',
+                        memoryEffect: '准备读取有效元素',
+                        varEffect: '建立形参指针 l',
+                        outputEffect: '无新增输出'
+                    }
+                })
+            ];
+
+            const output = [...outputBefore];
+            values.forEach((value, index) => {
+                steps.push(step({
+                    line: 51,
+                    title: `循环判断 i = ${index}`,
+                    explain: `for 循环检查 i < l->length，也就是 ${index} < ${values.length}，条件成立。当前 i 对应的内存位置是 data[${index}]。`,
+                    memory: {
+                        values,
+                        length: values.length,
+                        activeIndex: index,
+                        stack: ['main()', 'listElem(l=&list)'],
+                        vars: { i: index, 'l->length': values.length },
+                        output: [...output],
+                        arg: '&list',
+                        param: 'l',
+                        target: `data[${index}]`,
+                        memoryEffect: `定位到 data[${index}]`,
+                        varEffect: `i = ${index}`,
+                        outputEffect: '无新增输出'
+                    }
+                }));
+                output.push(String(value));
+                steps.push(step({
+                    line: 52,
+                    title: `打印 data[${index}]`,
+                    explain: `printf 读取 l->data[${index}]，也就是连续数组中第 ${index} 个有效元素，输出 ${value}。这里是读内存，不会改变 data 或 length。`,
+                    memory: {
+                        values,
+                        length: values.length,
+                        activeIndex: index,
+                        stack: ['main()', 'listElem(l=&list)'],
+                        vars: { i: index, [`data[${index}]`]: value },
+                        output: [...output],
+                        arg: '&list',
+                        param: 'l->data[i]',
+                        target: `data[${index}] = ${value}`,
+                        memoryEffect: '读取数组单元',
+                        varEffect: `i = ${index}`,
+                        outputEffect: `输出 ${value}`
+                    }
+                }));
+            });
+
+            steps.push(step({
+                line: 51,
+                title: '循环结束',
+                explain: `i 增加到 ${values.length} 后，再判断 i < l->length，也就是 ${values.length} < ${values.length}，条件不成立，循环结束。`,
+                memory: {
+                    values,
+                    length: values.length,
+                    activeIndex: null,
+                    stack: ['main()', 'listElem(l=&list)'],
+                    vars: { i: values.length, 'l->length': values.length },
+                    output: [...output],
+                    arg: '&list',
+                    param: 'l',
+                    target: '有效区已遍历完',
+                    memoryEffect: '没有新的读写',
+                    varEffect: `i = ${values.length}`,
+                    outputEffect: '无新增输出'
+                }
+            }));
+
+            output.push('');
+            steps.push(step({
+                line: 54,
+                title: '打印最后的换行',
+                explain: '循环结束后，printf("\\n") 输出一个空行。listElem 执行完毕，函数栈帧随后释放。',
+                memory: {
+                    values,
+                    length: values.length,
+                    activeIndex: null,
+                    stack: ['main()'],
+                    vars: { 'listElem': 'return' },
+                    output: [...output],
+                    arg: '返回 main',
+                    param: 'listElem 栈帧释放',
+                    target: 'list 未改变',
+                    memoryEffect: '无数组修改',
+                    varEffect: '局部变量 i 释放',
+                    outputEffect: '输出换行'
+                }
+            }));
+
+            return steps;
+        }
+
+        const outputAfterLength = ['初始化成功，目前占用字节为0', '目前占用字节为400'];
+        const executionSteps = [
+            step({
+                line: 57,
+                title: '程序进入 main 函数',
+                explain: '程序从 main(void) 开始执行。此时操作系统会为 main 创建栈帧，但顺序表变量 list 还没有被声明出来。',
+                memory: {
+                    allocated: false,
+                    values: [],
+                    length: '未分配',
+                    stack: ['main()'],
+                    arg: '-',
+                    param: '-',
+                    target: 'main 栈帧',
+                    memoryEffect: '创建 main 栈帧',
+                    varEffect: '无局部变量',
+                    outputEffect: '无输出'
+                }
+            }),
+            step({
+                line: 59,
+                title: '在栈上声明 seqlist list',
+                explain: 'seqlist list 会在 main 的栈帧里分配一整块结构体内存：前面是 data[100] 连续数组，后面是 length。声明完成后，data 和 length 的内容还没有被初始化。',
+                memory: {
+                    values: [],
+                    length: '未初始化',
+                    stack: ['main()'],
+                    vars: { list: '0x7ffc_8a3b_2000' },
+                    arg: '直接声明',
+                    param: 'list',
+                    target: 'data[100] + length',
+                    memoryEffect: '分配约 404 字节',
+                    varEffect: 'list 可被访问',
+                    outputEffect: '无输出'
+                }
+            }),
+            step({
+                line: 62,
+                title: '把 list 的地址传给 initlist',
+                explain: 'initlist(&list) 传入的是 list 的地址，而不是复制一份结构体。initlist 里面的形参 l 会指向 main 栈帧中的 list。',
+                memory: {
+                    values: [],
+                    length: '未初始化',
+                    stack: ['main()', 'initlist(l=&list)'],
+                    vars: { 'l': '0x7ffc_8a3b_2000' },
+                    arg: '&list',
+                    param: 'l',
+                    target: 'main::list',
+                    memoryEffect: '建立指针关系',
+                    varEffect: 'l 指向 list',
+                    outputEffect: '无输出'
+                }
+            }),
+            step({
+                line: 24,
+                title: '初始化 length',
+                explain: 'l->length = 0 通过指针 l 找到 main 中的 list，然后把其中的 length 字段写成 0。data 数组的空间早已存在，只是现在还没有有效元素。',
+                memory: {
+                    values: [],
+                    length: 0,
+                    stack: ['main()', 'initlist(l=&list)'],
+                    vars: { 'l->length': '0' },
+                    arg: '&list',
+                    param: 'l->length',
+                    target: 'list.length',
+                    memoryEffect: 'list.length 写入 0',
+                    varEffect: 'length = 0',
+                    outputEffect: '无输出'
+                }
+            }),
+            step({
+                line: 65,
+                title: '打印当前 length',
+                explain: 'initlist 返回后，main 继续执行。list.length 已经是 0，因此第一条 printf 输出 0。这里的 length 表示有效元素个数，不是字节数。',
+                memory: {
+                    values: [],
+                    length: 0,
+                    stack: ['main()'],
+                    vars: { 'list.length': 0 },
+                    output: ['初始化成功，目前占用字节为0'],
+                    arg: '直接访问',
+                    param: 'list.length',
+                    target: 'list.length',
+                    memoryEffect: '只读取 length',
+                    varEffect: 'length 保持 0',
+                    outputEffect: '输出初始化结果'
+                }
+            }),
+            step({
+                line: 69,
+                title: '打印 data 数组占用字节',
+                explain: 'sizeof(list.data) 计算整个 data[100] 数组的字节数。假设 int 为 4 字节，结果就是 100 * 4 = 400 字节。注意这和 length=0 不冲突：容量已经分配，有效元素还没有。',
+                memory: {
+                    values: [],
+                    length: 0,
+                    stack: ['main()'],
+                    vars: { 'sizeof(list.data)': '400' },
+                    output: outputAfterLength,
+                    arg: '直接访问',
+                    param: 'list.data',
+                    target: '连续数组容量',
+                    memoryEffect: '只读取数组大小',
+                    varEffect: 'length 仍为 0',
+                    outputEffect: '输出 400'
+                }
+            }),
+            ...appendSteps(72, 88, [], outputAfterLength),
+            ...appendSteps(73, 77, [88], outputAfterLength),
+            ...appendSteps(74, 66, [88, 77], outputAfterLength),
+            ...appendSteps(75, 55, [88, 77, 66], outputAfterLength),
+            ...traversalSteps([88, 77, 66, 55], outputAfterLength),
+            step({
+                line: 80,
+                title: 'main 返回，程序结束',
+                explain: 'return 0 表示程序正常结束。main 的栈帧释放，list 这块栈内存也随之失效。演示中的数组状态是程序结束前的最后状态。',
+                memory: {
+                    values: [88, 77, 66, 55],
+                    length: 4,
+                    stack: ['main()'],
+                    vars: { return: 0 },
+                    output: ['初始化成功，目前占用字节为0', '目前占用字节为400', '88', '77', '66', '55', ''],
+                    arg: 'main 返回',
+                    param: '-',
+                    target: '栈帧释放',
+                    memoryEffect: '程序结束后栈内存失效',
+                    varEffect: 'return 0',
+                    outputEffect: '无新增输出'
+                }
+            })
+        ];
+
+        let currentStep = 0;
+        let timer = null;
+
+        const codeView = document.getElementById('codeView');
+        const codeScroll = document.getElementById('codeScroll');
+        const arrayView = document.getElementById('arrayView');
+        const stackView = document.getElementById('stackView');
+        const consoleView = document.getElementById('consoleView');
+        const playText = document.getElementById('playText');
+
+        function classify(text) {
+            const trimmed = text.trim();
+            if (!trimmed) return '';
+            if (trimmed.startsWith('//')) return 'comment';
+            if (trimmed.startsWith('#') || trimmed.startsWith('typedef') || trimmed === '{' || trimmed === '}') return 'keyword';
+            if (trimmed.includes('printf')) return 'print';
+            if (/^(void|int)\s+\w+/.test(trimmed) || trimmed.includes('appendElem(') || trimmed.includes('initlist(') || trimmed.includes('listElem(')) return 'function';
+            return '';
+        }
+
+        function renderCode() {
+            codeView.innerHTML = '';
+            codeLines.forEach((line) => {
+                const row = document.createElement('div');
+                const hasStep = stepIndexesForLine(line.no).length > 0;
+                row.className = `code-line ${classify(line.text)} ${hasStep ? '' : 'no-step'}`;
+                row.id = `line-${line.no}`;
+                row.dataset.lineNo = line.no;
+                row.title = hasStep ? '点击跳到这行对应的执行步骤' : '点击查看这行代码说明';
+
+                const num = document.createElement('span');
+                num.className = 'num';
+                num.textContent = line.no;
+
+                const text = document.createElement('span');
+                text.className = 'text';
+                text.textContent = line.text || ' ';
+
+                row.append(num, text);
+                row.addEventListener('click', () => showCodeLine(line.no));
+                codeView.appendChild(row);
+            });
+        }
+
+        function renderArray(memory) {
+            arrayView.innerHTML = '';
+            const values = dataMap(memory.values || []);
+            const numericLength = Number.isFinite(Number(memory.length)) ? Number(memory.length) : -1;
+
+            visibleCells.forEach((index) => {
+                if (index === '...') {
+                    const ellipsis = document.createElement('div');
+                    ellipsis.className = 'ellipsis-cell';
+                    ellipsis.textContent = '...';
+                    arrayView.appendChild(ellipsis);
+                    return;
+                }
+
+                const hasValue = Object.prototype.hasOwnProperty.call(values, index);
+                const isValid = numericLength >= 0 && index < numericLength;
+                const isPending = hasValue && !isValid;
+                const isActive = index === memory.activeIndex;
+                const cell = document.createElement('div');
+                cell.className = [
+                    'cell',
+                    isValid ? 'valid' : '',
+                    isPending ? 'pending' : '',
+                    isActive ? 'active' : ''
+                ].filter(Boolean).join(' ');
+
+                const top = document.createElement('div');
+                top.className = 'cell-index';
+                top.textContent = `data[${index}]`;
+
+                const value = document.createElement('div');
+                value.className = 'cell-value';
+                if (!memory.allocated) {
+                    value.textContent = '-';
+                } else if (hasValue) {
+                    value.textContent = values[index];
+                } else {
+                    value.textContent = index < 8 ? '空' : '-';
+                }
+
+                const bottom = document.createElement('div');
+                bottom.className = 'cell-state';
+                if (!memory.allocated) {
+                    bottom.textContent = '未分配';
+                } else if (isValid) {
+                    bottom.textContent = '有效';
+                } else if (isPending) {
+                    bottom.textContent = '待计入';
+                } else {
+                    bottom.textContent = '空槽';
+                }
+
+                cell.append(top, value, bottom);
+                arrayView.appendChild(cell);
+            });
+        }
+
+        function renderStack(memory) {
+            stackView.innerHTML = '';
+            (memory.stack || []).forEach((frame, index, arr) => {
+                const div = document.createElement('div');
+                div.className = `stack-frame ${index === arr.length - 1 ? 'active' : ''}`;
+                div.textContent = frame;
+                stackView.appendChild(div);
+            });
+        }
+
+        function renderVars(vars) {
+            const entries = Object.entries(vars || {});
+            if (!entries.length) return '<div class="var">无局部变量变化</div>';
+            return entries.map(([name, value]) => `<div class="var">${name} = ${value}</div>`).join('');
+        }
+
+        function update() {
+            const stepData = executionSteps[currentStep];
+            const memory = stepData.memory;
+            const activeLine = document.getElementById(`line-${stepData.line}`);
+
+            document.querySelectorAll('.code-line.active').forEach((line) => line.classList.remove('active'));
+            if (activeLine) {
+                activeLine.classList.add('active');
+                activeLine.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
+
+            const currentFunction = (memory.stack && memory.stack.length) ? memory.stack[memory.stack.length - 1] : '-';
+            document.getElementById('currentFunction').textContent = currentFunction;
+            document.getElementById('lengthValue').textContent = memory.length;
+            document.getElementById('validCount').textContent = Number.isFinite(Number(memory.length)) ? Number(memory.length) : '-';
+            document.getElementById('lengthChip').textContent = memory.length;
+            document.getElementById('argBox').textContent = memory.arg;
+            document.getElementById('paramBox').textContent = memory.param;
+            document.getElementById('targetBox').textContent = memory.target;
+            document.getElementById('memoryMeta').textContent = memory.allocated ? '栈内顺序表' : '等待声明 list';
+
+            renderArray(memory);
+            renderStack(memory);
+            consoleView.textContent = (memory.output || []).join('\n') || '暂无输出';
+
+            document.getElementById('stepCounter').textContent = `Step ${currentStep + 1} / ${executionSteps.length}`;
+            document.getElementById('stepTitle').textContent = stepData.title;
+            document.getElementById('stepText').textContent = stepData.explain;
+            document.getElementById('currentCode').textContent = `第 ${stepData.line} 行\n${lineText(stepData.line)}`;
+            document.getElementById('memoryEffect').textContent = memory.memoryEffect;
+            document.getElementById('varEffect').textContent = memory.varEffect;
+            document.getElementById('outputEffect').textContent = memory.outputEffect;
+
+            const stackPanel = document.querySelector('.stack-panel');
+            const oldVars = stackPanel.querySelector('.vars');
+            if (oldVars) oldVars.remove();
+            const vars = document.createElement('div');
+            vars.className = 'vars';
+            vars.innerHTML = renderVars(memory.vars);
+            stackPanel.appendChild(vars);
+
+            document.getElementById('prevBtn').disabled = currentStep === 0;
+            document.getElementById('nextBtn').disabled = currentStep === executionSteps.length - 1;
+        }
+
+        function showCodeLine(lineNo) {
+            stopPlay();
+            const indexes = stepIndexesForLine(lineNo);
+
+            if (indexes.length) {
+                const nextIndex = indexes.find((index) => index > currentStep);
+                currentStep = nextIndex === undefined ? indexes[0] : nextIndex;
+                update();
+                return;
+            }
+
+            document.querySelectorAll('.code-line.active').forEach((line) => line.classList.remove('active'));
+            const activeLine = document.getElementById(`line-${lineNo}`);
+            if (activeLine) {
+                activeLine.classList.add('active');
+                activeLine.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
+
+            document.getElementById('stepCounter').textContent = '无运行步骤';
+            document.getElementById('stepTitle').textContent = `第 ${lineNo} 行代码说明`;
+            document.getElementById('stepText').textContent = explainCodeLine(lineNo);
+            document.getElementById('currentCode').textContent = `第 ${lineNo} 行\n${lineText(lineNo)}`;
+            document.getElementById('memoryEffect').textContent = '无直接内存读写';
+            document.getElementById('varEffect').textContent = '无运行时变量变化';
+            document.getElementById('outputEffect').textContent = '无新增输出';
+        }
+
+        function next() {
+            if (currentStep < executionSteps.length - 1) {
+                currentStep += 1;
+                update();
+            } else {
+                stopPlay();
+            }
+        }
+
+        function previous() {
+            if (currentStep > 0) {
+                currentStep -= 1;
+                update();
+            }
+        }
+
+        function reset() {
+            stopPlay();
+            currentStep = 0;
+            update();
+            codeScroll.scrollTop = 0;
+        }
+
+        function stopPlay() {
+            if (timer) {
+                clearInterval(timer);
+                timer = null;
+            }
+            playText.textContent = '自动';
+        }
+
+        function togglePlay() {
+            if (timer) {
+                stopPlay();
+                return;
+            }
+            if (currentStep >= executionSteps.length - 1) {
+                currentStep = 0;
+                update();
+            }
+            playText.textContent = '暂停';
+            timer = setInterval(next, 1200);
+        }
+
+        document.getElementById('resetBtn').addEventListener('click', reset);
+        document.getElementById('prevBtn').addEventListener('click', previous);
+        document.getElementById('nextBtn').addEventListener('click', next);
+        document.getElementById('playBtn').addEventListener('click', togglePlay);
+        window.addEventListener('keydown', (event) => {
+            if (event.key === 'ArrowRight') next();
+            if (event.key === 'ArrowLeft') previous();
+            if (event.key === ' ') {
+                event.preventDefault();
+                togglePlay();
+            }
+        });
+
+        renderCode();
+        update();
+    </script>
+</body>
+</html>
